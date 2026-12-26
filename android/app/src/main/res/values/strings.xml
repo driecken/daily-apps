@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daily Scripture</string>
+    <string name="widget_name">Verse of the Day</string>
+    <string name="widget_description">Today\'s verse from the scripture you choose.</string>
+    <string name="notification_channel_name">Daily reminder</string>
+    <string name="notification_channel_description">A gentle reminder to read today\'s verse.</string>
+    <string name="copyright">© 2026 Riecken Labs LLC</string>
+    <string name="support_email">help@rieckenlabs.com</string>
+    <string name="privacy_url">https://rieckenlabs.com/privacy</string>
+</resources>
