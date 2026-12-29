@@ -3,8 +3,11 @@ package com.rieckenlabs.dailyscripture.ui
 import android.app.Activity
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,6 +122,8 @@ fun DailyScriptureRoot(viewModel: AppViewModel) {
         }
     }
 
+    val motionOff = reduceMotion()
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -179,7 +184,9 @@ fun DailyScriptureRoot(viewModel: AppViewModel) {
             composable(Tab.Saved.route) {
                 SavedScreen(state, viewModel) { verse -> nav.navigate("verse/${verse.id}") }
             }
-            composable(Tab.Settings.route) { SettingsScreen(state, viewModel) }
+            composable(Tab.Settings.route) {
+                SettingsScreen(state, viewModel, onReplayQuickstart = viewModel::replayQuickstart)
+            }
             composable(
                 "verse/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.StringType }),
@@ -189,6 +196,17 @@ fun DailyScriptureRoot(viewModel: AppViewModel) {
                     VerseDetailScreen(verse, state, viewModel) { nav.popBackStack() }
                 }
             }
+        }
+    }
+        AnimatedVisibility(
+            visible = state.showQuickstart,
+            enter = if (motionOff) fadeIn() else fadeIn() + slideInVertically { it / 14 },
+            exit = if (motionOff) fadeOut() else fadeOut() + slideOutVertically { it / 18 },
+        ) {
+            QuickstartGuideScreen(
+                reduceMotion = motionOff,
+                onFinished = viewModel::completeQuickstart,
+            )
         }
     }
 }
@@ -554,9 +572,14 @@ private fun SavedScreen(state: UiState, viewModel: AppViewModel, onOpen: (Verse)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsScreen(state: UiState, viewModel: AppViewModel) {
+private fun SettingsScreen(
+    state: UiState,
+    viewModel: AppViewModel,
+    onReplayQuickstart: () -> Unit,
+) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val haptics = LocalHapticFeedback.current
     var hour by remember(state.settings.reminderHour) { mutableIntStateOf(state.settings.reminderHour) }
     var minute by remember(state.settings.reminderMinute) { mutableIntStateOf(state.settings.reminderMinute) }
     Column(
@@ -567,6 +590,18 @@ private fun SettingsScreen(state: UiState, viewModel: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Quickstart Guide", style = MaterialTheme.typography.titleLarge)
+                Text("Replay the short introduction to daily reading, saved verses, reminders, and offline access.", color = Muted)
+                Button(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onReplayQuickstart()
+                }) {
+                    Text("Quickstart Guide")
+                }
+            }
+        }
         Text("Scripture", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ScriptureChoice.entries.forEach { choice ->

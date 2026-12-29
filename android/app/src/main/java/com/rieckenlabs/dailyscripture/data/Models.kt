@@ -114,4 +114,5 @@ data class AppSettings(
     val showBadge: Boolean = true,
     val premiumUnlocked: Boolean = false,
     val lastOpenedDateIso: String? = null,
+    val quickstartCompleted: Boolean = false,
 )

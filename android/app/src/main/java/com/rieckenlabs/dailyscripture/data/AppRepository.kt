@@ -27,6 +27,7 @@ class AppRepository(private val context: Context) {
         val lastOpened = stringPreferencesKey("last_opened")
         val favorites = stringPreferencesKey("favorites_json")
         val journal = stringPreferencesKey("journal_json")
+        val quickstartCompleted = booleanPreferencesKey("quickstart_completed")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -39,6 +40,7 @@ class AppRepository(private val context: Context) {
             showBadge = prefs[Keys.showBadge] ?: true,
             premiumUnlocked = prefs[Keys.premium] ?: false,
             lastOpenedDateIso = prefs[Keys.lastOpened],
+            quickstartCompleted = prefs[Keys.quickstartCompleted] ?: false,
         )
     }
 
@@ -76,6 +78,10 @@ class AppRepository(private val context: Context) {
 
     suspend fun markOpened(dateIso: String) {
         context.dataStore.edit { it[Keys.lastOpened] = dateIso }
+    }
+
+    suspend fun setQuickstartCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.quickstartCompleted] = completed }
     }
 
     suspend fun toggleFavorite(verseId: String, nowMs: Long, premium: Boolean): Boolean {

@@ -12,6 +12,7 @@ import com.rieckenlabs.dailyscripture.data.ScriptureChoice
 import com.rieckenlabs.dailyscripture.data.ScriptureLibrary
 import com.rieckenlabs.dailyscripture.data.ScriptureLibraryLoader
 import com.rieckenlabs.dailyscripture.data.Verse
+import com.rieckenlabs.dailyscripture.domain.QuickstartGuide
 import com.rieckenlabs.dailyscripture.domain.StreakCalculator
 import com.rieckenlabs.dailyscripture.domain.VerseSelector
 import com.rieckenlabs.dailyscripture.notify.ReminderWorker
@@ -32,7 +33,12 @@ data class UiState(
     val today: LocalDate = LocalDate.now(),
     val query: String = "",
     val message: String? = null,
+    val settingsReady: Boolean = false,
+    val replayQuickstart: Boolean = false,
 ) {
+    val showQuickstart: Boolean
+        get() = replayQuickstart || QuickstartGuide.shouldAutoShow(settingsReady, settings.quickstartCompleted)
+
     val todayVerses: List<Verse>
         get() = VerseSelector.versesForDay(library, settings.scriptureChoice, today)
 
@@ -57,6 +63,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val library = ScriptureLibraryLoader.load(application)
     private val query = MutableStateFlow("")
     private val message = MutableStateFlow<String?>(null)
+    private val replayQuickstart = MutableStateFlow(false)
 
     val state: StateFlow<UiState> = combine(
         repo.settings,
@@ -65,7 +72,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         query,
         message,
     ) { settings, favorites, journal, q, msg ->
-        UiState(library, settings, favorites, journal, LocalDate.now(), q, msg)
+        UiState(
+            library = library,
+            settings = settings,
+            favorites = favorites,
+            journal = journal,
+            today = LocalDate.now(),
+            query = q,
+            message = msg,
+            settingsReady = true,
+        )
+    }.combine(replayQuickstart) { ui, replay ->
+        ui.copy(replayQuickstart = replay)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState(library))
 
     init {
@@ -123,6 +141,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setShowBadge(enabled: Boolean) {
         viewModelScope.launch { repo.setShowBadge(enabled) }
+    }
+
+    fun completeQuickstart() {
+        replayQuickstart.value = false
+        viewModelScope.launch { repo.setQuickstartCompleted(true) }
+    }
+
+    fun replayQuickstart() {
+        replayQuickstart.value = true
     }
 
     fun restorePurchases() {
