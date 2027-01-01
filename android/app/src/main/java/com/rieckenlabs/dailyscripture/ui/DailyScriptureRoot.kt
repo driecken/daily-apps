@@ -185,7 +185,15 @@ fun DailyScriptureRoot(viewModel: AppViewModel) {
                 SavedScreen(state, viewModel) { verse -> nav.navigate("verse/${verse.id}") }
             }
             composable(Tab.Settings.route) {
-                SettingsScreen(state, viewModel, onReplayQuickstart = viewModel::replayQuickstart)
+                SettingsScreen(
+                    state,
+                    viewModel,
+                    onReplayQuickstart = viewModel::replayQuickstart,
+                    onOpenSourceLicenses = { nav.navigate("licenses") },
+                )
+            }
+            composable("licenses") {
+                OpenSourceLicensesScreen(onBack = { nav.popBackStack() })
             }
             composable(
                 "verse/{id}",
@@ -576,6 +584,7 @@ private fun SettingsScreen(
     state: UiState,
     viewModel: AppViewModel,
     onReplayQuickstart: () -> Unit,
+    onOpenSourceLicenses: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -665,10 +674,11 @@ private fun SettingsScreen(
             }
         }
         Text("About", style = MaterialTheme.typography.titleLarge)
-        Text("Daily Scripture: Verse of Day 2.0.1")
+        Text("Daily Scripture: Verse of Day 2.0.2")
         Text("© 2026 Riecken Labs LLC")
         Text("Support: help@rieckenlabs.com")
         Text("Privacy: https://rieckenlabs.com/privacy")
+        TextButton(onClick = onOpenSourceLicenses) { Text("Open Source Licenses") }
         Text("Sources", style = MaterialTheme.typography.titleLarge)
         state.library.sources.forEach { source ->
             Text("${source.name} — ${source.note}")
